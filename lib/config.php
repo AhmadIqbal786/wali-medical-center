@@ -34,8 +34,10 @@ function load_env_file(string $file): void
 
 function env(string $key, string $default = ''): string
 {
-    $value = getenv($key);
-    return ($value === false || $value === '') ? $default : $value;
+    // Some hosts (e.g. InfinityFree) do not propagate putenv() to getenv(),
+    // but the loader also populates $_ENV — check both.
+    $value = $_ENV[$key] ?? getenv($key);
+    return ($value === false || $value === '' || $value === null) ? $default : (string) $value;
 }
 
 function config(): array

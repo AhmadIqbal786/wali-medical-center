@@ -1,0 +1,25 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Never serve the environment file
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^\.env - [F,L]
+
+  # Real files and directories are served directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Templates reference assets at root paths; the files live in public/
+  RewriteRule ^(styles\.css|app\.js|admin\.js)$ public/$1 [L]
+  RewriteRule ^images/(.*)$ public/images/$1 [L]
+  RewriteRule ^uploads/(.*)$ public/uploads/$1 [L]
+
+  # Everything else goes to the front controller
+  RewriteRule ^ index.php [L]
+</IfModule>
