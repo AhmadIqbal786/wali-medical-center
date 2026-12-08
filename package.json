@@ -1,0 +1,11 @@
+{
+  "name": "wali-medical-center",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Complete bilingual hospital website and PHP/MySQL admin dashboard for Wali Medical Center",
+  "scripts": {
+    "start": "php -S localhost:8000 -t public router.php",
+    "setup": "php install.php --setup",
+    "reset": "php install.php --reset"
+  }
+}
