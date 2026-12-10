@@ -57,15 +57,51 @@ function phone_href(string $value): string
     return $value !== '' ? 'tel:' . digits($value) : '/contact';
 }
 
-function whatsapp_href(string $value): string
+function whatsapp_number(string $value): string
 {
-    if ($value === '') {
+    $text = trim($value);
+    if ($text === '') {
         return '';
     }
-    if (preg_match('#^https?://#i', $value)) {
-        return $value;
+    if (preg_match('#wa\.me/(\d+)#i', $text, $match) || preg_match('/[?&]phone=(\d+)/i', $text, $match)) {
+        $number = $match[1];
+    } else {
+        $number = preg_replace('/\D+/', '', $text);
     }
-    return 'https://wa.me/' . digits($value);
+    if (strpos($number, '00') === 0) {
+        $number = substr($number, 2);
+    }
+    if (strpos($number, '0') === 0) {
+        $number = '92' . substr($number, 1);
+    } elseif (strlen($number) === 10 && $number[0] === '3') {
+        $number = '92' . $number;
+    }
+    $length = strlen($number);
+    return ($length >= 10 && $length <= 15) ? $number : '';
+}
+
+function whatsapp_href(string $value, string $message = ''): string
+{
+    $number = whatsapp_number($value);
+    if ($number === '') {
+        return '';
+    }
+    return 'https://wa.me/' . $number . ($message !== '' ? '?text=' . rawurlencode($message) : '');
+}
+
+function hospital_whatsapp_href(string $locale, string $message = ''): string
+{
+    $whatsapp = s('whatsapp', $locale);
+    return whatsapp_href($whatsapp !== '' ? $whatsapp : s('phone', $locale), $message);
+}
+
+function whatsapp_float(string $locale, callable $t): string
+{
+    $href = hospital_whatsapp_href($locale, $t('contact.whatsappFloatMessage'));
+    if ($href === '') {
+        return '';
+    }
+    return '<a class="whatsapp-float" href="' . e($href) . '" target="_blank" rel="noopener" aria-label="' . e($t('contact.whatsappFloat')) . '">' . icon('whatsapp', 27) . '<span>' . e($t('contact.whatsappFloat')) . '</span></a>';
 }
 
 function is_placeholder(string $value, string $locale): bool
@@ -247,8 +283,8 @@ function public_layout(array $opts): string
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>' . e($title) . '</title><meta name="description" content="' . e($description) . '">
   <link rel="canonical" href="' . e($canonical) . '"><link rel="alternate" hreflang="en" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=en') . '"><link rel="alternate" hreflang="ur" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=ur') . '"><link rel="alternate" hreflang="x-default" href="' . e($config['siteUrl'] . $canonicalPath) . '"><meta property="og:type" content="website"><meta property="og:locale" content="' . ($locale === 'ur' ? 'ur_PK' : 'en_US') . '"><meta property="og:locale:alternate" content="' . ($locale === 'ur' ? 'en_US' : 'ur_PK') . '"><meta property="og:title" content="' . e($title) . '"><meta property="og:description" content="' . e($description) . '"><meta property="og:url" content="' . e($canonical) . '"><meta property="og:image" content="' . e($heroImage) . '">
-  <meta name="theme-color" content="#0b3550"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261210b">' . $scripts . '</head>
-  <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . '<script src="/app.js" defer></script></body></html>';
+  <meta name="theme-color" content="#0b3550"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261210c">' . $scripts . '</head>
+  <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . whatsapp_float($locale, $t) . '<script src="/app.js?v=20261210c" defer></script></body></html>';
 }
 
 function home_page(array $opts): string
@@ -521,10 +557,11 @@ function appointment_form(string $locale, array $doctors, string $csrf, string $
     foreach ($doctors as $doctor) {
         $options .= '<option value="' . e($doctor['id']) . '"' . ($doctor['slug'] === $selectedDoctor ? ' selected' : '') . '>' . e(localize($doctor, $locale, 'name', 'name_ur') ?: $doctor['name']) . ' — ' . e(localize($doctor, $locale, 'specialty', 'specialty_ur') ?: $doctor['specialty']) . '</option>';
     }
-    return '<form id="appointmentForm" class="appointment-form" action="/api/appointments" method="post">
+    $whatsappUrl = hospital_whatsapp_href($locale);
+    return '<form id="appointmentForm" class="appointment-form" action="/api/appointments" method="post" data-whatsapp-url="' . e($whatsappUrl) . '" data-whatsapp-message="' . e($t('appointment.whatsappMessage')) . '" data-confirm-whatsapp="' . e($t('appointment.confirmWhatsapp')) . '" data-request-received="' . e($t('appointment.requestReceived')) . '" data-sending="' . e($t('appointment.sending')) . '" data-required-field="' . e($t('appointment.requiredField')) . '" data-invalid-phone="' . e($t('appointment.invalidPhone')) . '" data-invalid-age="' . e($t('appointment.invalidAge')) . '" data-past-date="' . e($t('appointment.pastDate')) . '" data-select-time="' . e($t('appointment.selectTime')) . '">
     <input type="hidden" name="_csrf" value="' . e($csrf) . '">
-    <div class="form-row"><label>' . e($t('appointment.name')) . '<input type="text" name="patientName" required maxlength="100" autocomplete="name"></label><label>' . e($t('appointment.phone')) . '<input type="tel" name="phone" required maxlength="30" autocomplete="tel" pattern="[0-9+()\\s-]{6,30}"></label></div>
-    <div class="form-row three"><label>' . e($t('appointment.age')) . '<input type="number" name="age" required min="1" max="120"></label><label>' . e($t('appointment.gender')) . '<select name="gender" required><option value="">' . e($t('appointment.choose')) . '</option><option value="male">' . e($t('appointment.male')) . '</option><option value="female">' . e($t('appointment.female')) . '</option><option value="other">' . e($t('appointment.other')) . '</option></select></label><label>' . e($t('appointment.doctor')) . '<select name="doctorId" id="doctorSelect" required><option value="">' . e($t('appointment.choose')) . '</option>' . $options . '</select></label></div>
+    <div class="form-row"><label>' . e($t('appointment.name')) . '<input type="text" name="patientName" required maxlength="100" autocomplete="name"></label><label>' . e($t('appointment.phone')) . '<input type="tel" name="phone" required maxlength="30" autocomplete="tel" inputmode="tel" pattern="[0-9+()\\s-]{6,30}"></label></div>
+    <div class="form-row three"><label>' . e($t('appointment.age')) . '<input type="number" name="age" required min="1" max="120" inputmode="numeric"></label><label>' . e($t('appointment.gender')) . '<select name="gender" required><option value="">' . e($t('appointment.choose')) . '</option><option value="male">' . e($t('appointment.male')) . '</option><option value="female">' . e($t('appointment.female')) . '</option><option value="other">' . e($t('appointment.other')) . '</option></select></label><label>' . e($t('appointment.doctor')) . '<select name="doctorId" id="doctorSelect" required><option value="">' . e($t('appointment.choose')) . '</option>' . $options . '</select></label></div>
     <div class="form-row"><label>' . e($t('appointment.date')) . '<input type="date" name="date" id="appointmentDate" min="' . $minDate . '" required></label><label>' . e($t('appointment.time')) . '<select name="time" id="appointmentTime" required disabled data-placeholder="' . e($t('appointment.selectDoctorDate')) . '" data-loading="' . e($t('appointment.loading')) . '" data-no-slots="' . e($t('appointment.noSlots')) . '" data-error="' . e($t('appointment.loadError')) . '" data-choose="' . e($t('appointment.choose')) . '"><option value="">' . e($t('appointment.selectDoctorDate')) . '</option></select></label></div>
     <label>' . e($t('appointment.reason')) . '<textarea name="reason" rows="4" required maxlength="1000"></textarea></label>
     <div id="appointmentResult" class="form-message" aria-live="polite"></div>
@@ -541,7 +578,8 @@ function appointment_page(array $opts): string
     $error = (string) ($opts['error'] ?? '');
     $alert = '';
     if ($success) {
-        $alert .= '<div class="alert success">' . icon('check', 18) . ' ' . e($t('appointment.success')) . '</div>';
+        $whatsappHref = hospital_whatsapp_href($locale, $t('appointment.whatsappMessage'));
+        $alert .= '<div class="alert success appointment-success-alert">' . icon('check', 18) . '<span>' . e($t('appointment.success')) . '</span>' . ($whatsappHref !== '' ? '<a class="btn btn-sm btn-whatsapp" href="' . e($whatsappHref) . '" target="_blank" rel="noopener">' . icon('whatsapp', 16) . ' ' . e($t('appointment.confirmWhatsapp')) . '</a>' : '') . '</div>';
     }
     if ($error !== '') {
         $alert .= '<div class="alert error">' . e($error) . '</div>';
