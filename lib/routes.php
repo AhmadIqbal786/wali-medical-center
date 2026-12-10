@@ -311,13 +311,36 @@ function detect_image(string $buffer): ?array
 
 function upload_image(array $body): string
 {
-    $dataUrl = str_val($body['dataUrl'] ?? '');
-    if (!preg_match('/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+\/=]+)$/', $dataUrl, $match)) {
-        throw new HttpError(400, 'Invalid image data');
-    }
-    $buffer = base64_decode($match[2], true);
-    if ($buffer === false || $buffer === '') {
-        throw new HttpError(400, 'Invalid image data');
+    $buffer = null;
+    $originalName = 'image';
+    if (!empty($_FILES['image']) && is_array($_FILES['image'])) {
+        // Preferred path: real multipart file upload from the admin UI.
+        $file = $_FILES['image'];
+        $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($error !== UPLOAD_ERR_OK) {
+            throw new HttpError(400, ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE)
+                ? 'Picture bohat bari hai — chhoti picture choose karein.'
+                : 'Picture server tak nahi pohanchi — dobara try karein.');
+        }
+        $buffer = @file_get_contents((string) ($file['tmp_name'] ?? ''));
+        $originalName = str_val($file['name'] ?? 'image');
+        if ($buffer === false || $buffer === '') {
+            throw new HttpError(400, 'Picture server tak nahi pohanchi — dobara try karein.');
+        }
+    } else {
+        // Fallback path: base64 data URL inside a JSON body.
+        $dataUrl = str_val($body['dataUrl'] ?? '');
+        if ($dataUrl === '' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            throw new HttpError(400, 'Picture server tak mukammal nahi pohanchi (size limit ho sakti hai) — chhoti picture try karein.');
+        }
+        if (!preg_match('/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+\/=]+)$/', $dataUrl, $match)) {
+            throw new HttpError(400, 'Invalid image data');
+        }
+        $buffer = base64_decode($match[2], true);
+        $originalName = str_val($body['fileName'] ?? 'image');
+        if ($buffer === false || $buffer === '') {
+            throw new HttpError(400, 'Invalid image data');
+        }
     }
     $maxBytes = (int) config()['maxUploadBytes'];
     if (strlen($buffer) > $maxBytes) {
@@ -331,7 +354,7 @@ function upload_image(array $body): string
     if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
         throw new HttpError(500, 'Upload directory is not writable');
     }
-    $original = preg_replace('/[^a-zA-Z0-9._-]/', '-', basename(str_val($body['fileName'] ?? 'image')));
+    $original = preg_replace('/[^a-zA-Z0-9._-]/', '-', basename($originalName));
     $original = substr($original === '' ? 'image' : $original, 0, 80);
     $name = time() . '-' . bin2hex(random_bytes(6)) . '.' . $detected['ext'];
     $target = rtrim($uploadDir, '/\\') . DIRECTORY_SEPARATOR . $name;

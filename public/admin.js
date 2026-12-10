@@ -25,7 +25,7 @@
     });
   });
 
-  function readFile(file) {
+  function prepareImage(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
       reader.onerror = function () { reject(new Error('Picture read nahi ho saki — dobara try karein.')); };
@@ -39,12 +39,13 @@
             reject(new Error('Ye picture format support nahi hota. JPG ya PNG picture choose karein.'));
             return;
           }
-          // Always re-encode through canvas: the original file bytes are never
-          // sent, so HEIC/oversized originals cannot reach the server, and the
-          // request body stays small enough for shared-hosting POST limits.
-          // JPEG is used because every browser can export it from canvas;
-          // WebP export silently falls back to a huge PNG on older Safari.
-          var max = 1600;
+          // Always re-encode through canvas and upload as a real file
+          // (multipart), never as base64 inside JSON: the original bytes
+          // cannot reach the server, the request stays small, and shared
+          // hosting POST limits / body filtering cannot mangle it.
+          // JPEG because every browser can export it from canvas; WebP
+          // export silently falls back to a huge PNG on older Safari.
+          var max = 1200;
           var scale = Math.min(1, max / Math.max(image.width, image.height));
           var canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -56,12 +57,25 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
           }
           ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-          var encoded = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
-          if (encoded.indexOf('data:image/') !== 0) {
-            reject(new Error('Picture tayyar nahi ho saki — dobara try karein.'));
-            return;
+          var type = isPng ? 'image/png' : 'image/jpeg';
+          var baseName = (file.name || 'image').replace(/\.[^.]*$/, '') || 'image';
+          var name = baseName + (isPng ? '.png' : '.jpg');
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (!blob) {
+                reject(new Error('Picture tayyar nahi ho saki — dobara try karein.'));
+                return;
+              }
+              resolve({ blob: blob, name: name });
+            }, type, 0.82);
+          } else {
+            var dataUrl = canvas.toDataURL(type, 0.82);
+            if (dataUrl.indexOf('data:image/') !== 0) {
+              reject(new Error('Picture tayyar nahi ho saki — dobara try karein.'));
+              return;
+            }
+            resolve({ dataUrl: dataUrl, name: name });
           }
-          resolve(encoded);
         };
         image.src = reader.result;
       };
@@ -70,11 +84,22 @@
   }
 
   function upload(file, csrf) {
-    return readFile(file).then(function (dataUrl) {
+    return prepareImage(file).then(function (prepared) {
+      if (prepared.blob) {
+        var form = new FormData();
+        form.append('image', prepared.blob, prepared.name);
+        form.append('fileName', prepared.name);
+        form.append('_csrf', csrf);
+        return fetch('/api/admin/upload', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'X-CSRF-Token': csrf },
+          body: form
+        }).then(function (response) { return response.json(); });
+      }
       return fetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf },
-        body: JSON.stringify({ fileName: file.name, dataUrl: dataUrl })
+        body: JSON.stringify({ fileName: prepared.name, dataUrl: prepared.dataUrl })
       }).then(function (response) { return response.json(); });
     });
   }

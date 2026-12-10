@@ -131,7 +131,7 @@ function map_block(string $locale, callable $t): string
     if ($embed !== '') {
         $mapContent = '<iframe class="map-frame" src="' . e($embed) . '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="' . e($t('contact.mapTitle')) . '"></iframe>';
     } else {
-        $mapContent = '<a class="map-placeholder" href="' . e(link_or_fallback($maps !== '' ? $maps : $url)) . '" target="_blank" rel="noopener"><div class="map-pin-large">' . icon('mapPin', 48) . '</div><strong>' . e(s('hospitalName', $locale)) . '</strong><p>' . e($address) . '</p><span class="text-link">' . $t('common.directions') . '</span></a>';
+        $mapContent = '<a class="map-placeholder" href="' . e(link_or_fallback($maps !== '' ? $maps : '#')) . '" target="_blank" rel="noopener"><div class="map-pin-large">' . icon('mapPin', 48) . '</div><strong>' . e(s('hospitalName', $locale)) . '</strong><p>' . e($address) . '</p><span class="text-link">' . $t('common.directions') . '</span></a>';
     }
     $button = $maps !== '' ? '<a class="btn btn-primary" href="' . e(link_or_fallback($maps)) . '" target="_blank" rel="noopener">' . icon('mapPin', 16) . ' ' . $t('common.directions') . '</a>' : '';
     return '<div class="map-block">' . $mapContent . $button . '</div>';
@@ -247,7 +247,7 @@ function public_layout(array $opts): string
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>' . e($title) . '</title><meta name="description" content="' . e($description) . '">
   <link rel="canonical" href="' . e($canonical) . '"><link rel="alternate" hreflang="en" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=en') . '"><link rel="alternate" hreflang="ur" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=ur') . '"><link rel="alternate" hreflang="x-default" href="' . e($config['siteUrl'] . $canonicalPath) . '"><meta property="og:type" content="website"><meta property="og:locale" content="' . ($locale === 'ur' ? 'ur_PK' : 'en_US') . '"><meta property="og:locale:alternate" content="' . ($locale === 'ur' ? 'en_US' : 'ur_PK') . '"><meta property="og:title" content="' . e($title) . '"><meta property="og:description" content="' . e($description) . '"><meta property="og:url" content="' . e($canonical) . '"><meta property="og:image" content="' . e($heroImage) . '">
-  <meta name="theme-color" content="#0b3550"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">' . $scripts . '</head>
+  <meta name="theme-color" content="#0b3550"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261210b">' . $scripts . '</head>
   <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . '<script src="/app.js" defer></script></body></html>';
 }
 
