@@ -28,23 +28,40 @@
   function readFile(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
-      reader.onerror = reject;
+      reader.onerror = function () { reject(new Error('Picture read nahi ho saki — dobara try karein.')); };
       reader.onload = function () {
         var image = new Image();
-        image.onerror = function () { resolve(reader.result); };
+        image.onerror = function () {
+          reject(new Error('Ye picture format support nahi hota (maslan iPhone ki HEIC photo). JPG ya PNG picture choose karein.'));
+        };
         image.onload = function () {
-          var max = 1600;
-          var scale = Math.min(1, max / Math.max(image.width, image.height));
-          if (scale === 1 || !image.width || !image.height) {
-            resolve(reader.result);
+          if (!image.width || !image.height) {
+            reject(new Error('Ye picture format support nahi hota. JPG ya PNG picture choose karein.'));
             return;
           }
+          // Always re-encode through canvas: the original file bytes are never
+          // sent, so HEIC/oversized originals cannot reach the server, and the
+          // request body stays small enough for shared-hosting POST limits.
+          // JPEG is used because every browser can export it from canvas;
+          // WebP export silently falls back to a huge PNG on older Safari.
+          var max = 1600;
+          var scale = Math.min(1, max / Math.max(image.width, image.height));
           var canvas = document.createElement('canvas');
-          canvas.width = Math.round(image.width * scale);
-          canvas.height = Math.round(image.height * scale);
-          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-          var optimized = canvas.toDataURL('image/webp', 0.82);
-          resolve(optimized.indexOf('data:image/') === 0 ? optimized : reader.result);
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          var ctx = canvas.getContext('2d');
+          var isPng = file.type === 'image/png';
+          if (!isPng) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          var encoded = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+          if (encoded.indexOf('data:image/') !== 0) {
+            reject(new Error('Picture tayyar nahi ho saki — dobara try karein.'));
+            return;
+          }
+          resolve(encoded);
         };
         image.src = reader.result;
       };
@@ -87,8 +104,8 @@
         }
         hidden.value = data.url;
         preview.innerHTML = '<img src="' + data.url + '" alt="Preview">';
-      }).catch(function () {
-        preview.innerHTML = '<span>Upload failed</span>';
+      }).catch(function (error) {
+        preview.innerHTML = '<span>' + (error && error.message ? error.message : 'Upload failed') + '</span>';
       });
     });
   });
@@ -117,8 +134,8 @@
         result.textContent = 'Image uploaded.';
         result.className = 'form-message success';
         setTimeout(function () { window.location.reload(); }, 500);
-      }).catch(function () {
-        result.textContent = 'Upload failed.';
+      }).catch(function (error) {
+        result.textContent = error && error.message ? error.message : 'Upload failed.';
         result.className = 'form-message error';
       });
     });
