@@ -856,3 +856,22 @@ label { font-size: .88rem; }
   .contact-strip-actions .btn { min-height: 54px; }
 }
 @media print { .mobile-action-bar, .quick-actions { display: none !important; } body { padding-bottom: 0; } }
+
+/* Uploaded pictures: show the full photo as uploaded, never cropped.
+   object-fit:cover in fixed-height boxes was cutting heads off portrait
+   uploads. Contain + soft theme backdrop letterboxes instead of cropping. */
+.doctor-photo, .profile-photo { background: linear-gradient(160deg, #e3f2ea, #f2faf5); }
+.doctor-photo-img, .profile-photo-img {
+  object-fit: contain;
+  object-position: center;
+  background: linear-gradient(160deg, #e3f2ea, #f2faf5);
+}
+.doctor-card:hover .doctor-photo-img { transform: none; }
+.doctor-photo::after { height: 26%; opacity: .55; }
+.hero-img { object-fit: contain; object-position: center; }
+.rounded-image {
+  object-fit: contain;
+  object-position: center;
+  background: linear-gradient(160deg, #e3f2ea, #f2faf5);
+}
+.upload-preview img, .media-item img { object-fit: contain; background: #eef6f1; }
