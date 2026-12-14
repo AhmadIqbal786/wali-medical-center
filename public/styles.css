@@ -965,3 +965,31 @@ body.urdu .main-nav a { font-size: .95rem; }
   .header-book { display: none; }
   .main-nav > ul { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   Nav/button overlap fix (2026-12-14d)
+   Root cause: .main-nav had min-width:0, so as a flex item it
+   could shrink narrower than its nowrap link list; the <ul>
+   then overflowed the nav box visibly and the last link
+   ("Contact Us") slid under the gold Book button at wide
+   widths. Fix: nav/brand/actions never shrink, explicit
+   header gap, slightly trimmed link padding, and a tighter
+   band just above the hamburger breakpoint so the full row
+   fits from 1241px up with clear space before the button.
+   ============================================================ */
+.header-inner { gap: 14px; }
+.brand { flex: 0 0 auto; }
+.main-nav { flex: 0 0 auto; min-width: max-content; }
+.main-nav > ul { gap: 2px; }
+.main-nav a { padding: 10px 10px; }
+.header-actions { flex: 0 0 auto; margin-inline-start: 6px; }
+.header-book { padding: 12px 20px; }
+@media (min-width: 1241px) and (max-width: 1420px) {
+  .header-inner { gap: 10px; }
+  .brand img { width: 48px; height: 48px; }
+  .brand strong { font-size: 1.02rem; }
+  .brand small { font-size: .58rem; letter-spacing: .04em; }
+  .main-nav a { padding: 9px 7px; font-size: .87rem; }
+  body.urdu .main-nav a { font-size: .9rem; }
+  .header-book { padding: 11px 16px; font-size: .88rem; }
+}
