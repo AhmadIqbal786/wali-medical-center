@@ -875,3 +875,93 @@ label { font-size: .88rem; }
   background: linear-gradient(160deg, #e3f2ea, #f2faf5);
 }
 .upload-preview img, .media-item img { object-fit: contain; background: #eef6f1; }
+
+/* ============================================================
+   Alignment + professional nav (2026-12-14c)
+   Root cause of right-shift: 1200px container was narrower
+   than brand + 10 nowrap nav links + Book button, so the
+   header overflowed past the right edge (clipped by
+   overflow-x:hidden) while the left looked empty.
+   Fix: wider balanced container, Book Appointment carried
+   once by the gold button (removed from header link list),
+   sized nav that fits 1280px+, hamburger below 1240px.
+   ============================================================ */
+.container { width: min(1320px, calc(100% - 48px)); }
+
+/* Topbar: tidy, aligned to same container edges */
+.topbar-inner { min-height: 42px; gap: 16px; }
+.topbar { font-size: .82rem; }
+
+/* Header shell */
+.site-header {
+  background: rgba(255,255,255,.97);
+  box-shadow: 0 14px 34px -26px rgba(4,43,39,.5);
+}
+.site-header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px;
+  background: linear-gradient(90deg, var(--teal-dark), var(--teal-bright) 55%, var(--accent));
+}
+.header-inner { min-height: 78px; gap: 18px; justify-content: flex-start; }
+
+/* Brand pinned to the left edge */
+.brand { gap: 11px; min-width: 0; }
+.brand img { width: 52px; height: 52px; }
+.brand strong { font-size: 1.1rem; white-space: nowrap; }
+.brand small { font-size: .64rem; letter-spacing: .07em; white-space: nowrap; }
+
+/* Nav: centred between brand and actions, never overflows */
+.main-nav { margin-inline: auto; min-width: 0; }
+.main-nav > ul { gap: 2px; flex-wrap: nowrap; }
+.main-nav a {
+  padding: 10px 11px; font-size: .92rem; font-weight: 650;
+  color: #23483f; border-radius: 999px; line-height: 1.25;
+}
+.main-nav a:hover { background: #e3f2ea; color: var(--teal-dark); }
+.main-nav a.active { background: linear-gradient(180deg, var(--teal), var(--teal-dark)); color: #fff; box-shadow: 0 10px 20px -12px rgba(4,120,87,.8); }
+.main-nav a:focus-visible { outline: 3px solid rgba(4,120,87,.4); outline-offset: 2px; }
+body.urdu .main-nav a { font-size: .95rem; }
+
+/* Book button: always fully visible on desktop, gold, prominent */
+.header-actions { flex: 0 0 auto; margin-inline-start: auto; }
+.header-book {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 22px; min-height: 48px; border-radius: 999px;
+  font-size: .92rem; font-weight: 750; color: #fff; white-space: nowrap;
+}
+.main-nav + .header-actions { margin-inline-start: 0; }
+
+/* Nothing may push past the container edges */
+.hero-grid > *, .split > *, .footer-grid > * { min-width: 0; }
+.hero-float-card { max-width: 100%; }
+.image-badge { right: 16px; }
+[dir="rtl"] .image-badge { right: auto; left: 16px; }
+.split-image::before { top: -14px; }
+@media (max-width: 640px) { .image-badge { right: 12px; } [dir="rtl"] .image-badge { right: auto; left: 12px; } }
+
+/* Hamburger below the width where brand+nav+button truly fit */
+@media (max-width: 1240px) {
+  .menu-toggle { display: grid; }
+  .main-nav {
+    position: absolute; top: calc(100% + 1px); left: 0; right: 0; margin: 0;
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 14px 16px 20px; display: none;
+    box-shadow: var(--shadow); border-radius: 0 0 22px 22px;
+  }
+  .main-nav.open { display: block; }
+  .main-nav > ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .main-nav a {
+    min-height: 50px; display: flex; align-items: center;
+    padding: 12px 15px; background: var(--tint); border-radius: 14px; font-size: .95rem;
+  }
+  .main-nav a.active { background: linear-gradient(180deg, var(--teal), var(--teal-dark)); color: #fff; }
+  .mobile-nav-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .mobile-nav-actions .btn { flex: 1; }
+}
+@media (max-width: 640px) {
+  .container { width: calc(100% - 32px); }
+  .header-inner { min-height: 68px; }
+  .brand img { width: 47px; height: 47px; }
+  .brand strong { font-size: .96rem; }
+  .header-book { display: none; }
+  .main-nav > ul { grid-template-columns: 1fr; }
+}

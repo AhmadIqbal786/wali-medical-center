@@ -233,6 +233,7 @@ function site_header(string $locale, callable $t, string $csrf, string $path): s
     $links = '';
     foreach (nav_items() as $item) {
         [$href, $key] = $item;
+        if ($href === '/appointment') { continue; } // gold Book button carries this
         $active = ($activePath === $href || ($href === '/doctors' && strpos($activePath, '/doctors/') === 0)) ? 'active' : '';
         $links .= '<li><a href="' . $href . '" class="' . $active . '">' . e($t($key)) . '</a></li>';
     }
@@ -306,7 +307,7 @@ function public_layout(array $opts): string
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>' . e($title) . '</title><meta name="description" content="' . e($description) . '">
   <link rel="canonical" href="' . e($canonical) . '"><link rel="alternate" hreflang="en" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=en') . '"><link rel="alternate" hreflang="ur" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=ur') . '"><link rel="alternate" hreflang="x-default" href="' . e($config['siteUrl'] . $canonicalPath) . '"><meta property="og:type" content="website"><meta property="og:locale" content="' . ($locale === 'ur' ? 'ur_PK' : 'en_US') . '"><meta property="og:locale:alternate" content="' . ($locale === 'ur' ? 'en_US' : 'ur_PK') . '"><meta property="og:title" content="' . e($title) . '"><meta property="og:description" content="' . e($description) . '"><meta property="og:url" content="' . e($canonical) . '"><meta property="og:image" content="' . e($heroImage) . '">
-  <meta name="theme-color" content="#052e2b"><meta name="robots" content="index,follow"><meta property="og:site_name" content="' . e(s('hospitalName', $locale)) . '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . e($title) . '"><meta name="twitter:description" content="' . e($description) . '"><meta name="twitter:image" content="' . e($heroImage) . '"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261214b">' . $scripts . '</head>
+  <meta name="theme-color" content="#052e2b"><meta name="robots" content="index,follow"><meta property="og:site_name" content="' . e(s('hospitalName', $locale)) . '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . e($title) . '"><meta name="twitter:description" content="' . e($description) . '"><meta name="twitter:image" content="' . e($heroImage) . '"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261214c">' . $scripts . '</head>
   <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . $mobileBar . whatsapp_float($locale, $t) . '<script src="/app.js?v=20261214" defer></script></body></html>';
 }
 
