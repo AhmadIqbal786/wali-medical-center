@@ -142,7 +142,7 @@ function seed_database(): void
         ["testimonial-3", "Sample testimonial", "نمونہ تعریف", "Patient feedback can be published in English and Urdu after review.", "مریضوں کی رائے جائزے کے بعد انگریزی اور اردو دونوں میں شائع کی جا سکتی ہے۔", 5, 3],
     ];
     $testimonialInsert = $db->prepare('INSERT IGNORE INTO testimonials (id, patient_name, patient_name_ur, message, message_ur, rating, is_active, display_order, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)');
+        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)');
     foreach ($testimonials as $row) {
         [$id, $name, $nameUr, $message, $messageUr, $rating, $order] = $row;
         $testimonialInsert->execute([$id, $name, $nameUr, $message, $messageUr, $rating, $order, $timestamp, $timestamp]);

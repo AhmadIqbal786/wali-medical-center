@@ -52,9 +52,18 @@ function link_or_fallback(string $value, string $fallback = '#'): string
     return 'https://' . $text;
 }
 
+function first_phone_number(string $value): string
+{
+    if (preg_match('/\+?\d[\d\s\-()]{8,}\d/', $value, $m)) {
+        return preg_replace('/[^\d+]/', '', $m[0]);
+    }
+    return digits($value);
+}
+
 function phone_href(string $value): string
 {
-    return $value !== '' ? 'tel:' . digits($value) : '/contact';
+    $number = first_phone_number($value);
+    return $number !== '' ? 'tel:' . $number : '/contact';
 }
 
 function whatsapp_number(string $value): string
@@ -66,7 +75,7 @@ function whatsapp_number(string $value): string
     if (preg_match('#wa\.me/(\d+)#i', $text, $match) || preg_match('/[?&]phone=(\d+)/i', $text, $match)) {
         $number = $match[1];
     } else {
-        $number = preg_replace('/\D+/', '', $text);
+        $number = preg_replace('/\D+/', '', first_phone_number($text));
     }
     if (strpos($number, '00') === 0) {
         $number = substr($number, 2);
@@ -131,7 +140,7 @@ function doctor_card(array $doctor, string $locale, callable $t): string
     <div class="doctor-card-body">
       <h3><a href="/doctors/' . $slug . '">' . e($name) . '</a></h3>
       <p class="doctor-specialty">' . e($specialty) . '</p>
-      <p class="muted small">' . e(is_placeholder($intro, $locale) ? $t('common.comingSoon') : $intro) . '</p>
+      ' . (is_placeholder($intro, $locale) ? '' : '<p class="muted small">' . e($intro) . '</p>') . '
       <div class="doctor-card-actions"><a class="btn btn-primary btn-sm" href="/doctors/' . $slug . '">' . $t('common.viewProfile') . '</a><a class="btn btn-ghost btn-sm" href="/appointment?doctor=' . $slug . '">' . $t('common.book') . '</a></div>
     </div>
   </article>';
@@ -145,7 +154,7 @@ function service_card(array $service, string $locale, callable $t, bool $compact
     return '<article class="service-card' . ($compact ? ' compact' : '') . '">
     <div class="service-icon">' . icon($service['icon'] ?: 'stethoscope', 26) . '</div>
     <h3>' . e($title) . '</h3>
-    <p class="muted">' . e(is_placeholder($description, $locale) ? $t('common.comingSoon') : $description) . '</p>
+    ' . (is_placeholder($description, $locale) ? '' : '<p class="muted">' . e($description) . '</p>') . '
     ' . ($doctorName !== '' ? '<div class="service-doctor">' . icon('user', 15) . ' ' . e($t('services.linkedDoctor')) . ': <strong>' . e($doctorName) . '</strong></div>' : '') . '
   </article>';
 }
@@ -202,9 +211,7 @@ function site_footer(string $locale, callable $t, string $csrf, string $path): s
     if ($whatsapp !== '') {
         $social .= '<a href="' . e(whatsapp_href($whatsapp)) . '" target="_blank" rel="noopener" aria-label="WhatsApp">' . icon('whatsapp', 18) . '</a>';
     }
-    if ($social === '') {
-        $social = '<span class="muted small">' . e($t('common.comingSoon')) . '</span>';
-    }
+    // No social links configured yet: render nothing rather than a placeholder.
     return '<footer class="site-footer"><div class="container footer-grid">
     <div class="footer-about"><a href="/" class="footer-logo"><img src="' . e(s('logoUrl', $locale) ?: '/images/logo.svg') . '" alt="Wali Medical Center"></a><p>' . e(s('footerText', $locale)) . '</p><div class="footer-badges"><span>' . icon('shield', 15) . ' ' . e($t('footer.privacy')) . '</span></div></div>
     <div><h4>' . e($t('footer.quickLinks')) . '</h4><ul class="footer-links">' . $quickLinks . '</ul></div>
@@ -215,7 +222,7 @@ function site_footer(string $locale, callable $t, string $csrf, string $path): s
       ' . ($email !== '' ? '<li>' . icon('mail', 16) . '<a href="mailto:' . e($email) . '">' . e($email) . '</a></li>' : '') . '
       ' . ($maps !== '' ? '<li>' . icon('external', 16) . '<a href="' . e(link_or_fallback($maps)) . '" target="_blank" rel="noopener">' . e($t('common.directions')) . '</a></li>' : '') . '
     </ul></div>
-    <div><h4>' . e($t('footer.follow')) . '</h4><div class="social-links">' . $social . '</div><form class="footer-lang" action="/api/locale" method="post"><input type="hidden" name="_csrf" value="' . e($csrf) . '"><input type="hidden" name="_redirect" value="' . e(switch_path($path)) . '"><button type="submit" name="locale" value="en" class="' . ($locale === 'en' ? 'active' : '') . '">English</button><button type="submit" name="locale" value="ur" class="' . ($locale === 'ur' ? 'active' : '') . '">اردو</button></form></div>
+    <div>' . ($social !== '' ? '<h4>' . e($t('footer.follow')) . '</h4><div class="social-links">' . $social . '</div>' : '') . '<form class="footer-lang" action="/api/locale" method="post"><input type="hidden" name="_csrf" value="' . e($csrf) . '"><input type="hidden" name="_redirect" value="' . e(switch_path($path)) . '"><button type="submit" name="locale" value="en" class="' . ($locale === 'en' ? 'active' : '') . '">English</button><button type="submit" name="locale" value="ur" class="' . ($locale === 'ur' ? 'active' : '') . '">اردو</button></form></div>
   </div><div class="container footer-bottom"><span>© ' . date('Y') . ' ' . e(s('hospitalName', $locale)) . '. ' . e($t('footer.rights')) . '</span><span>' . e(s('footerNote', $locale)) . '</span></div></footer>';
 }
 
@@ -235,6 +242,21 @@ function site_header(string $locale, callable $t, string $csrf, string $path): s
   <header class="site-header"><div class="container header-inner"><a class="brand" href="/"><img src="' . e(s('logoUrl', $locale) ?: '/images/logo.svg') . '" alt="' . e(s('hospitalName', $locale)) . '"><span><strong>' . e(s('hospitalName', $locale)) . '</strong><small>' . e(s('siteTagline', $locale)) . '</small></span></a>
   <nav class="main-nav" id="mainNav"><ul>' . $links . '</ul><div class="mobile-nav-actions"><a class="btn btn-primary" href="/appointment">' . e($t('common.book')) . '</a><a class="btn btn-outline" href="' . e(phone_href($phone)) . '">' . e($t('common.call')) . '</a></div></nav>
   <div class="header-actions"><a class="btn btn-primary header-book" href="/appointment">' . icon('calendar', 17) . ' ' . e($t('common.book')) . '</a><button class="menu-toggle" type="button" aria-label="' . e($t('common.menu')) . '" aria-expanded="false" data-menu-toggle>' . icon('menu', 24) . '</button></div></div></header>';
+}
+
+function mobile_action_bar(string $locale, callable $t): string
+{
+    $phone = s('phone', $locale);
+    $wa = hospital_whatsapp_href($locale, $t('contact.whatsappFloatMessage'));
+    $items = '<a href="/appointment">' . icon('calendar', 21) . '<span>' . e($t('common.book')) . '</span></a>';
+    if ($phone !== '') {
+        $items .= '<a href="' . e(phone_href($phone)) . '">' . icon('phone', 21) . '<span>' . e($t('common.call')) . '</span></a>';
+    }
+    if ($wa !== '') {
+        $items .= '<a href="' . e($wa) . '" target="_blank" rel="noopener">' . icon('whatsapp', 21) . '<span>' . e($t('contact.whatsapp')) . '</span></a>';
+    }
+    $items .= '<a href="/doctors">' . icon('stethoscope', 21) . '<span>' . e($t('nav.doctors')) . '</span></a>';
+    return '<nav class="mobile-action-bar" aria-label="Quick actions">' . $items . '</nav>';
 }
 
 function public_layout(array $opts): string
@@ -279,12 +301,13 @@ function public_layout(array $opts): string
     }
 
     $heroImage = $config['siteUrl'] . (s('heroImage', 'en') ?: '/images/hero-care.jpg');
+    $mobileBar = mobile_action_bar($locale, $t);
     return '<!doctype html><html lang="' . e($locale) . '" dir="' . ($locale === 'ur' ? 'rtl' : 'ltr') . '"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>' . e($title) . '</title><meta name="description" content="' . e($description) . '">
   <link rel="canonical" href="' . e($canonical) . '"><link rel="alternate" hreflang="en" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=en') . '"><link rel="alternate" hreflang="ur" href="' . e($config['siteUrl'] . $canonicalPath . '?lang=ur') . '"><link rel="alternate" hreflang="x-default" href="' . e($config['siteUrl'] . $canonicalPath) . '"><meta property="og:type" content="website"><meta property="og:locale" content="' . ($locale === 'ur' ? 'ur_PK' : 'en_US') . '"><meta property="og:locale:alternate" content="' . ($locale === 'ur' ? 'en_US' : 'ur_PK') . '"><meta property="og:title" content="' . e($title) . '"><meta property="og:description" content="' . e($description) . '"><meta property="og:url" content="' . e($canonical) . '"><meta property="og:image" content="' . e($heroImage) . '">
-  <meta name="theme-color" content="#0b3550"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261210c">' . $scripts . '</head>
-  <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . whatsapp_float($locale, $t) . '<script src="/app.js?v=20261210c" defer></script></body></html>';
+  <meta name="theme-color" content="#052e2b"><meta name="robots" content="index,follow"><meta property="og:site_name" content="' . e(s('hospitalName', $locale)) . '"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' . e($title) . '"><meta name="twitter:description" content="' . e($description) . '"><meta name="twitter:image" content="' . e($heroImage) . '"><link rel="icon" href="/images/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=20261214">' . $scripts . '</head>
+  <body class="' . ($locale === 'ur' ? 'urdu' : '') . '">' . site_header($locale, $t, $csrf, $path) . '<main>' . $body . '</main>' . contact_strip($locale, $t) . site_footer($locale, $t, $csrf, $path) . $mobileBar . whatsapp_float($locale, $t) . '<script src="/app.js?v=20261214" defer></script></body></html>';
 }
 
 function home_page(array $opts): string
@@ -317,6 +340,18 @@ function home_page(array $opts): string
     $heroPoints = info_list(array_slice(lines(s('whyUs', $locale)), 0, 3), 'hero-points-list');
     $heroBody = '<section class="hero"><div class="hero-bg">' . ui_img(s('heroImage', $locale), 'Medical care team', 'hero-img', '/images/about-care.jpg') . '</div><div class="container hero-grid"><div class="hero-content animate"><span class="hero-badge">' . icon('shield', 16) . ' ' . e($t('home.heroBadge')) . '</span><h1>' . e(s('heroTitle', $locale)) . '</h1><p>' . e(s('heroDescription', $locale)) . '</p><div class="hero-actions"><a class="btn btn-primary btn-lg" href="/appointment">' . icon('calendar', 19) . ' ' . e($t('common.book')) . '</a><a class="btn btn-white btn-lg" href="' . e(phone_href($phone)) . '">' . icon('phone', 19) . ' ' . e($t('common.call')) . '</a></div><div class="hero-points">' . $heroPoints . '</div></div><div class="hero-visual"><div class="hero-float-card"><span class="float-icon">' . icon('heartPulse', 24) . '</span><div><strong>' . e(s('statPatients', $locale)) . '</strong><small>' . e($t('home.trustedCare')) . '</small></div></div><div class="hero-float-card bottom">' . icon('clockCheck', 22) . '<div><strong>' . e($heroHours) . '</strong><small>' . e($t('common.hours')) . '</small></div></div></div></div></section>';
 
+    $tiles = [
+        ['/appointment', 'calendar', $t('common.book')],
+        ['/doctors', 'stethoscope', $t('nav.doctors')],
+        ['/laboratory', 'microscope', $t('nav.lab')],
+        ['/pharmacy', 'pill', $t('nav.pharmacy')],
+    ];
+    $tileHtml = '';
+    foreach ($tiles as $tile) {
+        $tileHtml .= '<a class="quick-tile" href="' . $tile[0] . '"><span class="quick-tile-icon">' . icon($tile[1], 24) . '</span><strong>' . e($tile[2]) . '</strong></a>';
+    }
+    $quickBody = '<section class="quick-actions"><div class="container"><div class="quick-grid">' . $tileHtml . '</div></div></section>';
+
     $welcomeBody = '<section class="section"><div class="container split"><div class="split-image">' . ui_img(s('aboutImage', $locale), 'Wali Medical Center care', 'rounded-image', '/images/about-care.jpg') . '<div class="image-badge"><strong>' . e(s('statDoctors', $locale)) . '</strong><span>' . e($t('nav.doctors')) . '</span></div></div><div class="split-content"><span class="eyebrow">' . e($t('home.welcomeLabel')) . '</span><h2>' . e(s('welcomeTitle', $locale)) . '</h2><p>' . e(s('welcomeText', $locale)) . '</p>' . info_list(array_slice($why, 0, 5)) . '<div class="stats-row">' . $statsHtml . '</div><p class="muted small">' . e(s('statYears', $locale)) . '</p></div></div></section>';
 
     $cards = '';
@@ -331,16 +366,16 @@ function home_page(array $opts): string
     }
     $specialtyBody = '<section class="section"><div class="container">' . section_head($t('nav.services'), $t('home.specialtiesTitle'), $t('home.specialtiesSubtitle'), true) . '<div class="service-grid">' . $specialtyCards . '</div></div></section>';
 
-    $serviceCards = '';
-    foreach (array_slice($services, 0, 6) as $service) {
-        $serviceCards .= service_card($service, $locale, $t);
-    }
-    $servicesBody = '<section class="section section-tint"><div class="container">' . section_head($t('common.learnMore'), $t('home.servicesTitle'), $t('home.servicesSubtitle'), true) . '<div class="service-grid three">' . $serviceCards . '</div><div class="center-action"><a class="btn btn-primary" href="/services">' . e($t('common.learnMore')) . ' ' . icon('arrowRight', 16) . '</a></div></div></section>';
 
-    $labBody = '<section class="section"><div class="container split reverse"><div class="split-content"><span class="eyebrow">' . e($t('nav.lab')) . '</span><h2>' . e($t('home.labTitle')) . '</h2><p>' . e(s('labIntro', $locale)) . '</p>' . info_list(array_slice(lines(s('labServices', $locale)), 0, 5)) . '<div class="staff-line">' . icon('user', 18) . '<span>' . e($t('home.labTechnician')) . ': <strong>' . e(s('labTechnician', $locale)) . '</strong></span></div><a class="btn btn-primary" href="/laboratory">' . e($t('common.learnMore')) . '</a></div><div class="split-image">' . ui_img(s('labImage', $locale), 'Laboratory services', 'rounded-image', '/images/lab-care.jpg') . '</div></div></section>';
+    $labBody = '<section class="section section-tint"><div class="container split reverse"><div class="split-content"><span class="eyebrow">' . e($t('nav.lab')) . '</span><h2>' . e($t('home.labTitle')) . '</h2><p>' . e(s('labIntro', $locale)) . '</p>' . info_list(array_slice(lines(s('labServices', $locale)), 0, 5)) . '<div class="staff-line">' . icon('user', 18) . '<span>' . e($t('home.labTechnician')) . ': <strong>' . e(s('labTechnician', $locale)) . '</strong></span></div><a class="btn btn-primary" href="/laboratory">' . e($t('common.learnMore')) . '</a></div><div class="split-image">' . ui_img(s('labImage', $locale), 'Laboratory services', 'rounded-image', '/images/lab-care.jpg') . '</div></div></section>';
 
-    $pharmacyBody = '<section class="section section-tint"><div class="container split"><div class="split-image">' . ui_img(s('pharmacyImage', $locale), 'Pharmacy services', 'rounded-image', '/images/pharmacy-care.jpg') . '</div><div class="split-content"><span class="eyebrow">' . e($t('nav.pharmacy')) . '</span><h2>' . e($t('home.pharmacyTitle')) . '</h2><p>' . e(s('pharmacyIntro', $locale)) . '</p>' . info_list(array_slice(lines(s('pharmacyServices', $locale)), 0, 5)) . '<div class="staff-line">' . icon('user', 18) . '<span>' . e($t('home.pharmacist')) . ': <strong>' . e(s('pharmacist', $locale)) . '</strong></span></div><a class="btn btn-primary" href="/pharmacy">' . e($t('common.learnMore')) . '</a></div></div></section>';
+    $pharmacyBody = '<section class="section"><div class="container split"><div class="split-image">' . ui_img(s('pharmacyImage', $locale), 'Pharmacy services', 'rounded-image', '/images/pharmacy-care.jpg') . '</div><div class="split-content"><span class="eyebrow">' . e($t('nav.pharmacy')) . '</span><h2>' . e($t('home.pharmacyTitle')) . '</h2><p>' . e(s('pharmacyIntro', $locale)) . '</p>' . info_list(array_slice(lines(s('pharmacyServices', $locale)), 0, 5)) . '<div class="staff-line">' . icon('user', 18) . '<span>' . e($t('home.pharmacist')) . ': <strong>' . e(s('pharmacist', $locale)) . '</strong></span></div><a class="btn btn-primary" href="/pharmacy">' . e($t('common.learnMore')) . '</a></div></div></section>';
 
+    $testimonials = array_values(array_filter($testimonials, static function ($item) {
+        $name = strtolower(trim((string) ($item['patient_name'] ?? '')));
+        $msg = strtolower((string) ($item['message'] ?? ''));
+        return $name !== 'sample testimonial' && strpos($msg, 'admin dashboard') === false && strpos($msg, 'testimonials manager') === false;
+    }));
     $testimonialBody = '';
     if ($testimonials) {
         $items = '';
@@ -360,7 +395,7 @@ function home_page(array $opts): string
         'path' => $path,
         'title' => $title,
         'description' => s('seoDescription', $locale),
-        'body' => $heroBody . $welcomeBody . $doctorBody . $specialtyBody . $servicesBody . $labBody . $pharmacyBody . $testimonialBody . $locationBody,
+        'body' => $heroBody . $quickBody . $welcomeBody . $doctorBody . $specialtyBody . $labBody . $pharmacyBody . $testimonialBody . $locationBody,
     ]);
 }
 
@@ -432,13 +467,13 @@ function doctor_profile_page(array $opts): string
     $callButton = $doctor['phone']
         ? '<a class="btn btn-outline full" href="' . e(phone_href($doctor['phone'])) . '">' . icon('phone', 17) . ' ' . e($t('doctors.call')) . '</a>'
         : '<a class="btn btn-outline full" href="/contact">' . icon('phone', 17) . ' ' . e($t('doctors.call')) . '</a>';
-    $serviceSection = is_placeholder($servicesText, $locale) ? '<p class="muted">' . e($t('common.comingSoon')) . '</p>' : info_list(lines($servicesText));
+    $serviceSection = is_placeholder($servicesText, $locale) ? '' : info_list(lines($servicesText));
     $scheduleSection = $rows !== ''
         ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>' . e($t('timings.day')) . '</th><th>' . e($t('common.hours')) . '</th><th>' . e($t('timings.shift')) . '</th><th>' . e($t('common.status')) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
         : '<p class="muted">' . e(schedule_summary($doctor['id'], $locale)) . '</p>';
 
-    $body = page_hero($name, $specialty, $locale) . '<section class="section"><div class="container profile-grid"><div class="profile-side"><div class="profile-photo">' . ui_img($doctor['photo_url'] ?? null, $name, 'profile-photo-img') . '</div><div class="profile-contact"><a class="btn btn-primary full" href="/appointment?doctor=' . rawurlencode($doctor['slug']) . '">' . icon('calendar', 17) . ' ' . e($t('common.book')) . '</a>' . $callButton . '</div><div class="profile-facts"><div><span>' . e($t('doctors.qualifications')) . '</span><strong>' . e(is_placeholder($qualifications, $locale) ? $t('common.comingSoon') : $qualifications) . '</strong></div><div><span>' . e($t('doctors.experience')) . '</span><strong>' . e(is_placeholder($experience, $locale) ? $t('common.comingSoon') : $experience) . '</strong></div><div><span>' . e($t('doctors.contact')) . '</span><strong>' . e($contactPhone !== '' ? $contactPhone : $t('common.comingSoon')) . '</strong></div></div></div>
-  <div class="profile-main"><div class="panel"><h2>' . e($t('doctors.bio')) . '</h2><p>' . e(is_placeholder($bio, $locale) ? $t('common.comingSoon') : $bio) . '</p></div><div class="panel"><h2>' . e($t('doctors.services')) . '</h2>' . $serviceSection . '</div><div class="panel"><h2>' . e($t('doctors.schedule')) . '</h2>' . $scheduleSection . '</div></div></div></section>';
+    $body = page_hero($name, $specialty, $locale) . '<section class="section"><div class="container profile-grid"><div class="profile-side"><div class="profile-photo">' . ui_img($doctor['photo_url'] ?? null, $name, 'profile-photo-img') . '</div><div class="profile-contact"><a class="btn btn-primary full" href="/appointment?doctor=' . rawurlencode($doctor['slug']) . '">' . icon('calendar', 17) . ' ' . e($t('common.book')) . '</a>' . $callButton . '</div><div class="profile-facts"><div><span>' . e($t('doctors.contact')) . '</span><strong>' . e($contactPhone) . '</strong></div>' . (is_placeholder($qualifications, $locale) ? '' : '<div><span>' . e($t('doctors.qualifications')) . '</span><strong>' . e($qualifications) . '</strong></div>') . (is_placeholder($experience, $locale) ? '' : '<div><span>' . e($t('doctors.experience')) . '</span><strong>' . e($experience) . '</strong></div>') . '</div></div>
+  <div class="profile-main">' . (is_placeholder($bio, $locale) ? '' : '<div class="panel"><h2>' . e($t('doctors.bio')) . '</h2><p>' . e($bio) . '</p></div>') . ($serviceSection !== '' ? '<div class="panel"><h2>' . e($t('doctors.services')) . '</h2>' . $serviceSection . '</div>' : '') . '<div class="panel"><h2>' . e($t('doctors.schedule')) . '</h2>' . $scheduleSection . '</div></div></div></section>';
 
     if ($otherDoctors) {
         $otherCards = '';
