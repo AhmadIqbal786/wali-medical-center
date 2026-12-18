@@ -993,3 +993,36 @@ body.urdu .main-nav a { font-size: .95rem; }
   body.urdu .main-nav a { font-size: .9rem; }
   .header-book { padding: 11px 16px; font-size: .88rem; }
 }
+
+/* ============================================================
+   Doctor profile responsive fix (2026-12-18a)
+   Root cause (owner screenshot, Dr. Kamran Khan on mobile):
+   the 2026-12-14b "never cropped" rule set profile/card
+   photos to object-fit:contain. In the full-width mobile
+   profile box a portrait upload letterboxes with a large
+   empty tinted band and the photo looks pushed aside and
+   cut at the edge. Fix: the profile box is portrait at
+   every width, so cover + top-centre fills it fully and
+   never cuts the head (only sides/bottom crop). Mobile
+   box uses aspect-ratio instead of a fixed height so it
+   scales with the screen. Same for the single-column
+   doctor card on small phones. Grid children get
+   min-width:0 so nothing can push past the container.
+   Action bar: first item wider so "Book Appointment"
+   stays on one centred line.
+   ============================================================ */
+.profile-grid > *, .profile-side, .profile-main { min-width: 0; }
+.profile-photo { width: 100%; }
+.profile-photo-img { object-fit: cover; object-position: top center; }
+@media (max-width: 900px) {
+  .profile-photo { height: auto; aspect-ratio: 4 / 5; max-width: 440px; margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  .profile-photo { height: auto; max-width: none; }
+  .doctor-photo { height: auto; aspect-ratio: 4 / 3; }
+  .doctor-photo-img { object-fit: cover; object-position: top center; }
+}
+@media (max-width: 820px) {
+  .mobile-action-bar { grid-auto-flow: initial; grid-template-columns: 1.5fr 1fr 1fr 1fr; }
+  .mobile-action-bar a { text-align: center; line-height: 1.15; padding-inline: 4px; }
+}
