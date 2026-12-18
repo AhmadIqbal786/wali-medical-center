@@ -1026,3 +1026,54 @@ body.urdu .main-nav a { font-size: .95rem; }
   .mobile-action-bar { grid-auto-flow: initial; grid-template-columns: 1.5fr 1fr 1fr 1fr; }
   .mobile-action-bar a { text-align: center; line-height: 1.15; padding-inline: 4px; }
 }
+/* ============================================================
+   Mobile responsive fix (2026-12-18b) — doctor timings page
+   Root cause (owner screenshot 2026-12-18 21:19, /doctor-timings):
+   .data-table { min-width: 520px } forced every schedule table
+   wider than a phone. The timing card grew to the table's width,
+   overflow-x:hidden on body clipped the right side, so SHIFT /
+   AVAILABILITY columns and long specialty lines ran off-screen.
+   Also the 2026-12-18a action-bar fix never reached the live
+   host, so "Book Appointment" still wrapped in the bottom bar.
+   Fix: on phones the schedule table fits the card (fixed layout,
+   no min-width, wrapped headers), cards/panels can never push
+   past the container, and the bottom bar label stays one line.
+   ============================================================ */
+.doctor-timings > *, .timing-card, .panel, .two-grid > *,
+.profile-main > *, .doctor-card, .service-card { min-width: 0; max-width: 100%; }
+.timing-head > div { min-width: 0; }
+.timing-head p, .doctor-specialty { overflow-wrap: break-word; }
+img, table { max-width: 100%; }
+
+@media (max-width: 820px) {
+  .mobile-action-bar { grid-auto-flow: initial; grid-template-columns: 1.45fr 1fr 1fr 1fr; }
+  .mobile-action-bar a { text-align: center; line-height: 1.15; padding-inline: 4px; min-width: 0; }
+  .mobile-action-bar a:first-child { font-size: .66rem; letter-spacing: -.01em; white-space: nowrap; }
+  .whatsapp-float { bottom: 104px; right: 14px; }
+}
+
+@media (max-width: 640px) {
+  .timing-card { padding: 18px 14px; }
+  .timing-head { gap: 12px; }
+  .timing-head .btn { width: 100%; justify-content: center; }
+  .table-wrap { overflow-x: hidden; }
+  .timing-card .data-table, .profile-main .data-table {
+    min-width: 0; width: 100%; table-layout: fixed; font-size: .8rem;
+  }
+  .timing-card .data-table th:nth-child(1), .profile-main .data-table th:nth-child(1) { width: 24%; }
+  .timing-card .data-table th:nth-child(2), .profile-main .data-table th:nth-child(2) { width: 38%; }
+  .timing-card .data-table th:nth-child(3), .profile-main .data-table th:nth-child(3) { width: 14%; }
+  .timing-card .data-table th:nth-child(4), .profile-main .data-table th:nth-child(4) { width: 24%; }
+  .timing-card .data-table th, .profile-main .data-table th {
+    white-space: normal; letter-spacing: .03em; font-size: .62rem;
+    line-height: 1.25; padding: 10px 7px; overflow-wrap: break-word;
+  }
+  .timing-card .data-table td, .profile-main .data-table td {
+    padding: 10px 7px; overflow-wrap: break-word; line-height: 1.35;
+  }
+  .timing-card .pill, .profile-main .pill {
+    white-space: normal; text-align: center; padding: 3px 7px;
+    font-size: .68rem; line-height: 1.2;
+  }
+  h1, h2, h3 { overflow-wrap: break-word; }
+}
