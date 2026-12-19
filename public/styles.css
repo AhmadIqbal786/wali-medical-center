@@ -1077,3 +1077,14 @@ img, table { max-width: 100%; }
   }
   h1, h2, h3 { overflow-wrap: break-word; }
 }
+
+/* ============================================================
+   Doctor card photo full-bleed (2026-12-19a)
+   Owner order: card photos full too, like the profile.
+   The 2026-12-14b contain rule letterboxed portrait uploads
+   in the landscape card box with pale side bands (visible
+   on /doctors and the homepage specialist cards). Cover +
+   top-centre fills the box at every width; the head stays
+   safe, only sides/bottom crop.
+   ============================================================ */
+.doctor-photo-img { object-fit: cover; object-position: top center; }
